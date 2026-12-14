@@ -40,12 +40,27 @@ export const plugin: PluginFunction<RawSWRPluginConfig> = (
   }
 }
 
-export const validate: PluginValidateFn<any> = async (
-  _schema: GraphQLSchema,
-  _documents: Types.DocumentFile[],
-  _config: RawSWRPluginConfig,
+interface ValidationInfo {
   outputFile: string
+  allPlugins?: Types.ConfiguredPlugin[]
+  pluginContext?: Record<string, unknown>
+}
+
+type ValidateSWRPlugin = ((
+  schema: GraphQLSchema,
+  documents: readonly unknown[],
+  config: RawSWRPluginConfig,
+  info: ValidationInfo
+) => Promise<void>) &
+  PluginValidateFn<any>
+
+export const validate: ValidateSWRPlugin = async (
+  _schema: GraphQLSchema,
+  _documents: readonly unknown[],
+  _config: RawSWRPluginConfig,
+  output: string | ValidationInfo
 ) => {
+  const outputFile = typeof output === 'string' ? output : output.outputFile
   if (extname(outputFile) !== '.ts') {
     throw new Error(`Plugin "typescript-swr" requires extension to be ".ts"!`)
   }
